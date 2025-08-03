@@ -137,10 +137,10 @@ public class TaskManagementServiceImpl implements TaskManagementService {
             // BUG #1 is here. It should assign one and cancel the rest.
             // Instead, it reassigns ALL of them.
 //            if (!tasksOfType.isEmpty()) {
-////                for (TaskManagement taskToUpdate : tasksOfType) {
-////                    taskToUpdate.setAssigneeId(request.getAssigneeId());
-////                    taskRepository.save(taskToUpdate);
-////                }
+//                for (TaskManagement taskToUpdate : tasksOfType) {
+//                   taskToUpdate.setAssigneeId(request.getAssigneeId());
+//                   taskRepository.save(taskToUpdate);
+//              }
 
             for(TaskManagement oldtask:tasksOfType){
                 oldtask.setStatus(TaskStatus.CANCELLED);
@@ -156,43 +156,39 @@ public class TaskManagementServiceImpl implements TaskManagementService {
                taskRepository.save(newTask);
                logActivity(newTask.getId(), "Task created by reassigment.", request.getUserId());
 //
-//                if(tasksOfType.size()>1){
-//                    for(int i=1;i<tasksOfType.size();i++){
-//                        TaskManagement taskToCancel=tasksOfType.get(i);
-//                        taskToCancel.setStatus(TaskStatus.CANCELLED);
-//                        taskRepository.save(taskToCancel);
-//                    }
-//                }
 //
+
 //            } else {
-//                // Create a new task if none exist
-//                TaskManagement newTask = new TaskManagement();
-//                newTask.setReferenceId(request.getReferenceId());
-//                newTask.setReferenceType(request.getReferenceType());
-//                newTask.setTask(taskType);
-//                newTask.setAssigneeId(request.getAssigneeId());
-//                newTask.setStatus(TaskStatus.ASSIGNED);
-//                taskRepository.save(newTask);
-//            }
+//               // Create a new task if none exist
+//               TaskManagement newTask = new TaskManagement();
+//               newTask.setReferenceId(request.getReferenceId());
+//               newTask.setReferenceType(request.getReferenceType());
+//              newTask.setTask(taskType);
+//              newTask.setAssigneeId(request.getAssigneeId());
+//              newTask.setStatus(TaskStatus.ASSIGNED);
+//              taskRepository.save(newTask);
+//           }
         }
+
         return "Tasks assigned successfully for reference " + request.getReferenceId();
     }
 
 
     @Override
     public List<TaskManagementDto> fetchTasksByDate(TaskFetchByDateRequest request) {
-        List<TaskManagement> tasks = taskRepository.findByAssigneeIdIn(request.getAssigneeIds());
+         List<TaskManagement> tasks = taskRepository.findByAssigneeIdIn(request.getAssigneeIds());
 
 
         // BUG #2 is here. It should filter out CANCELLED tasks but doesn't.
         List<TaskManagement> filteredTasks = tasks.stream()
-                .filter(task ->{
-                    boolean active=task.getStatus()!=TaskStatus.CANCELLED && task.getStatus()!=TaskStatus.COMPLETED;
-                    boolean isinDateRange= task.getTaskDeadlineTime()<= request.getEndDate();
+                .filter(task -> {
                     // This logic is incomplete for the assignment.
                     // It should check against startDate and endDate.
                     // For now, it just returns all tasks for the assignees.
-                    return active && isinDateRange;
+                    boolean isactive=task.getStatus()!=TaskStatus.CANCELLED && task.getStatus()!=TaskStatus.COMPLETED;
+                 boolean isinDateRange= task.getTaskDeadlineTime()<= request.getEndDate();
+
+                 return  isactive && isinDateRange;
                 })
                 .collect(Collectors.toList());
 
@@ -200,7 +196,11 @@ public class TaskManagementServiceImpl implements TaskManagementService {
         return taskMapper.modelListToDtoList(filteredTasks);
     }
 
-    @Override
+
+
+
+
+@Override
     public TaskManagementDto updateTaskPriority(UpdatePriorityRequest request){
         TaskManagement task=taskRepository.findById(request.getTaskId())
                 .orElseThrow(() -> new ResourceNotFoundException("Task not found  with id:" +request.getTaskId()));
